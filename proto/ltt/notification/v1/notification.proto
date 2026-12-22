@@ -1,0 +1,84 @@
+syntax = "proto3";
+
+package ltt.notification.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// NotificationService manages user notifications stored by ltt-notification.
+// Jobs normally arrive asynchronously from ltt-queue; CreateNotification is
+// provided for internal callers that need to bypass the queue.
+service NotificationService {
+  // ListNotifications returns notifications for a recipient, newest first.
+  rpc ListNotifications(ListNotificationsRequest) returns (ListNotificationsResponse);
+  // GetUnreadCount returns how many unread in-app notifications a user has.
+  rpc GetUnreadCount(GetUnreadCountRequest) returns (GetUnreadCountResponse);
+  // MarkNotificationRead marks one notification as read for its recipient.
+  rpc MarkNotificationRead(MarkNotificationReadRequest) returns (MarkNotificationReadResponse);
+  // MarkAllNotificationsRead marks all unread notifications as read for a recipient.
+  rpc MarkAllNotificationsRead(MarkAllNotificationsReadRequest) returns (MarkAllNotificationsReadResponse);
+  // CreateNotification stores a notification directly (idempotent on job_id).
+  rpc CreateNotification(CreateNotificationRequest) returns (CreateNotificationResponse);
+}
+
+message Notification {
+  string id = 1;
+  string job_id = 2;
+  string recipient_id = 3;
+  string channel = 4;
+  string template_id = 5;
+  string title = 6;
+  string body = 7;
+  string status = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp read_at = 10;
+}
+
+message ListNotificationsRequest {
+  string recipient_id = 1;
+  bool unread_only = 2;
+  int32 limit = 3;
+  int32 offset = 4;
+}
+
+message ListNotificationsResponse {
+  repeated Notification notifications = 1;
+  int64 total = 2;
+}
+
+message GetUnreadCountRequest {
+  string recipient_id = 1;
+}
+
+message GetUnreadCountResponse {
+  int64 count = 1;
+}
+
+message MarkNotificationReadRequest {
+  string id = 1;
+  string recipient_id = 2;
+}
+
+message MarkNotificationReadResponse {
+  Notification notification = 1;
+}
+
+message MarkAllNotificationsReadRequest {
+  string recipient_id = 1;
+}
+
+message MarkAllNotificationsReadResponse {
+  int64 updated = 1;
+}
+
+message CreateNotificationRequest {
+  string job_id = 1;
+  string recipient_id = 2;
+  string channel = 3;
+  string template_id = 4;
+  map<string, string> payload = 5;
+}
+
+message CreateNotificationResponse {
+  Notification notification = 1;
+  bool duplicate = 2;
+}
